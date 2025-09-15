@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Chat con Socket.IO</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+    }
+    #mensajes {
+      border: 1px solid black;
+      height: 200px;
+      overflow-y: scroll;
+      padding: 5px;
+      margin-bottom: 10px;
+    }
+    #usuariosConectados {
+      border: 1px solid gray;
+      margin: 10px 0;
+      padding: 5px;
+    }
+    #usuariosConectados ul {
+      list-style: none;
+      padding: 0;
+    }
+    #usuariosConectados li {
+      cursor: pointer;
+      padding: 2px 5px;
+    }
+    #usuariosConectados li:hover {
+      background: #eee;
+    }
+    .privado {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <h2>Chat</h2>
+
+  <!-- login -->
+  <div id="login">
+    <input type="text" id="nombre" placeholder="Tu nombre">
+    <button onclick="entrar()">Entrar</button>
+  </div>
+
+  <!-- chat -->
+  <div id="chat" style="display:none;">
+    <h3>Bienvenido, <span id="usuarioActual"></span></h3>
+
+    <!-- mensajes -->
+    <div id="mensajes"></div>
+
+    <!-- enviar al general -->
+    <input type="text" id="mensaje" placeholder="Escribe un mensaje...">
+    <button onclick="enviarGeneral()">Enviar al General</button>
+
+    <!-- lista de usuarios -->
+    <div id="usuariosConectados">
+      <h4>Usuarios conectados:</h4>
+      <ul id="listaUsuarios"></ul>
+    </div>
+
+    <!-- chat privado -->
+    <input type="text" id="nombrePrivado" placeholder="Nombre destinatario">
+    <input type="text" id="mensajePrivado" placeholder="Mensaje privado">
+    <button onclick="enviarPrivado()">Enviar Privado</button>
+  </div>
+
+<script>
+  const socket = io();
+  let usuario = "";
+
+  function entrar() {
+    usuario = document.getElementById("nombre").value;
+    if (usuario.trim() !== "") {
+      socket.emit("nuevoUsuario", usuario);
+      document.getElementById("login").style.display = "none";
+      document.getElementById("chat").style.display = "block";
+      document.getElementById("usuarioActual").innerText = usuario;
+    }
+  }
+
+  function enviarGeneral() {
+    const texto = document.getElementById("mensaje").value;
+    if (texto.trim() !== "") {
+      socket.emit("chatGeneral", texto);
+      document.getElementById("mensaje").value = "";
+    }
+  }
+
+  function enviarPrivado() {
+    const receptorNombre = document.getElementById("nombrePrivado").value;
+    const texto = document.getElementById("mensajePrivado").value;
+    if (receptorNombre && texto.trim() !== "") {
+      socket.emit("chatPrivado", { receptorNombre, texto });
+      document.getElementById("mensajePrivado").value = "";
+    }
+  }
+
+  // mensajes generales
+  socket.on("mensajeGeneral", (msg) => {
+    const div = document.getElementById("mensajes");
+    div.innerHTML += `<p><b>${msg.usuario}:</b> ${msg.texto}</p>`;
+    div.scrollTop = div.scrollHeight;
+  });
+
+  // mensajes privados
+  socket.on("mensajePrivado", (msg) => {
+    const div = document.getElementById("mensajes");
+    div.innerHTML += `<p class="privado"><b>[Privado] ${msg.usuario}:</b> ${msg.texto}</p>`;
+    div.scrollTop = div.scrollHeight;
+  });
+
+  // lista de usuarios conectados
+  socket.on("listaUsuarios", (usuarios) => {
+    const lista = document.getElementById("listaUsuarios");
+    lista.innerHTML = "";
+
+    usuarios.forEach(u => {
+      const li = document.createElement("li");
+      li.innerHTML = `<b>${u.nombre}</b>`;
+      li.onclick = () => {
+        document.getElementById("nombrePrivado").value = u.nombre;
+      };
+      lista.appendChild(li);
+    });
+  });
+</script>
+</body>
+</html>
