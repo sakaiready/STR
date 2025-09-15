@@ -8,6 +8,21 @@
     body {
       font-family: Arial, sans-serif;
     }
+    #estadoConexion {
+      font-weight: bold;
+      margin-bottom: 10px;
+      padding: 5px;
+      border-radius: 5px;
+      display: inline-block;
+    }
+    .conectado {
+      color: white;
+      background: green;
+    }
+    .desconectado {
+      color: white;
+      background: red;
+    }
     #mensajes {
       border: 1px solid black;
       height: 200px;
@@ -39,6 +54,9 @@
 <body>
   <h2>Chat</h2>
 
+  <!-- Estado de conexión -->
+  <div id="estadoConexion" class="desconectado">Desconectado</div>
+
   <!-- login -->
   <div id="login">
     <input type="text" id="nombre" placeholder="Tu nombre">
@@ -69,8 +87,25 @@
   </div>
 
 <script>
-  const socket = io();
+  // Conectar al servidor de Render
+  const socket = io("https://str-c7t0.onrender.com", {
+    transports: ["websocket", "polling"]
+  });
+
   let usuario = "";
+
+  // Estado de conexión
+  const estado = document.getElementById("estadoConexion");
+
+  socket.on("connect", () => {
+    estado.textContent = "Conectado";
+    estado.className = "conectado";
+  });
+
+  socket.on("disconnect", () => {
+    estado.textContent = "Desconectado";
+    estado.className = "desconectado";
+  });
 
   function entrar() {
     usuario = document.getElementById("nombre").value;
@@ -95,6 +130,12 @@
     const texto = document.getElementById("mensajePrivado").value;
     if (receptorNombre && texto.trim() !== "") {
       socket.emit("chatPrivado", { receptorNombre, texto });
+
+      // Mostrar también el mensaje que YO envié como privado
+      const div = document.getElementById("mensajes");
+      div.innerHTML += `<p class="privado"><b>[Tú ➝ ${receptorNombre}]:</b> ${texto}</p>`;
+      div.scrollTop = div.scrollHeight;
+
       document.getElementById("mensajePrivado").value = "";
     }
   }
@@ -106,10 +147,10 @@
     div.scrollTop = div.scrollHeight;
   });
 
-  // mensajes privados
+  // mensajes privados recibidos
   socket.on("mensajePrivado", (msg) => {
     const div = document.getElementById("mensajes");
-    div.innerHTML += `<p class="privado"><b>[Privado] ${msg.usuario}:</b> ${msg.texto}</p>`;
+    div.innerHTML += `<p class="privado"><b>[Privado de ${msg.usuario} ➝ Tú]:</b> ${msg.texto}</p>`;
     div.scrollTop = div.scrollHeight;
   });
 
