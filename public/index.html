@@ -49,6 +49,18 @@
     .privado {
       color: red;
     }
+    #likesContainer {
+      margin: 15px 0;
+      padding: 10px;
+      border: 1px solid #444;
+      border-radius: 5px;
+      display: inline-block;
+    }
+    #likesContainer button {
+      margin-left: 10px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -84,6 +96,12 @@
     <input type="text" id="nombrePrivado" placeholder="Nombre destinatario">
     <input type="text" id="mensajePrivado" placeholder="Mensaje privado">
     <button onclick="enviarPrivado()">Enviar Privado</button>
+
+    <!-- contador de likes -->
+    <div id="likesContainer">
+      👍 Likes en tiempo real: <span id="contadorLikes">0</span>
+      <button onclick="darLike()">Dar Like</button>
+    </div>
   </div>
 
 <script>
@@ -131,7 +149,6 @@
     if (receptorNombre && texto.trim() !== "") {
       socket.emit("chatPrivado", { receptorNombre, texto });
 
-      // Mostrar también el mensaje que YO envié como privado
       const div = document.getElementById("mensajes");
       div.innerHTML += `<p class="privado"><b>[Tú ➝ ${receptorNombre}]:</b> ${texto}</p>`;
       div.scrollTop = div.scrollHeight;
@@ -168,6 +185,15 @@
       lista.appendChild(li);
     });
   });
+
+  // contador de likes
+  socket.on("contadorLikes", (likes) => {
+    document.getElementById("contadorLikes").innerText = likes;
+  });
+
+  function darLike() {
+    socket.emit("darLike");
+  }
 </script>
 </body>
 </html>
